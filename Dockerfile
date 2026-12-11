@@ -12,7 +12,12 @@ COPY . .
 RUN bun run build
 
 # --- Runtime ---
-FROM nginxinc/nginx-unprivileged:1.31-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine AS runtime
+# Alpine security fixes published since the last upstream rebuild of the base image.
+# CI rebuilds this stage without cache (no-cache-filters) so the upgrade is never stale.
+USER root
+RUN apk upgrade --no-cache
+USER 101
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker/headers.conf /etc/nginx/snippets/headers.conf
 COPY --from=build /src/dist /usr/share/nginx/html
